@@ -1,39 +1,27 @@
 'use client'
 
-import classNames from 'classnames'
-import { useState, KeyboardEventHandler, useCallback } from 'react'
-import Fuse from 'fuse.js'
+import { usePersistence } from '@/hooks/usePersistence'
+import useTranslation from '@/hooks/useTranslation'
 import { DataFeature } from '@/lib/types'
 import { Transition } from '@headlessui/react'
+import classNames from 'classnames'
 import { Feature, Point } from 'geojson'
-import useTranslation from '@/hooks/useTranslation'
-import useNormalizeString from '@/hooks/useNormalizeString'
-import usePushEvent from '@/hooks/usePushEvent'
+import { KeyboardEventHandler, useCallback, useState } from 'react'
 
 const Input = ({
-  fuse,
-  found,
-  setFound,
-  setIsNewPlayer,
   inputRef,
   map,
   idMap,
 }: {
-  fuse: Fuse<DataFeature>
-  found: number[]
-  setFound: (found: number[]) => void
-  setIsNewPlayer: (isNewPlayer: boolean) => void
   inputRef: React.RefObject<HTMLInputElement>
   map: mapboxgl.Map | null
   idMap: Map<number, DataFeature>
 }) => {
   const { t } = useTranslation()
-  const normalizeString = useNormalizeString()
   const [search, setSearch] = useState<string>('')
   const [wrong, setWrong] = useState<boolean>(false)
   const [success, setSuccess] = useState<boolean>(false)
   const [alreadyFound, setAlreadyFound] = useState<boolean>(false)
-  const pushEvent = usePushEvent()
 
   const zoomToStation = useCallback(
     (id: number) => {
@@ -51,6 +39,7 @@ const Input = ({
     },
     [map, idMap],
   )
+  const { handleGuess } = usePersistence()
 
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = useCallback(
     (e) => {
@@ -58,76 +47,43 @@ const Input = ({
       if (!search) return
 
       e.preventDefault()
-
-      const sanitizedSearch = normalizeString(search)
-      const results = fuse.search(sanitizedSearch)
-      let someAlreadyFound = false
-      const matches: number[] = []
-      for (let i = 0; i < results.length; i++) {
-        const result = results[i]
-        if (
-          result.matches &&
-          result.matches.length &&
-          result.matches.some(
-            (match) =>
-              match.indices[0][0] === 0 &&
-              match.value!.length - match.indices[match.indices.length - 1][1] <
-                2 &&
-              Math.abs(match.value!.length - sanitizedSearch.length) < 4,
-          )
-        ) {
-          if ((found || []).indexOf(+result.item.id!) === -1) {
-            matches.push(+result.item.id!)
-          } else {
-            someAlreadyFound = true
-            setAlreadyFound(true)
-            setTimeout(() => setAlreadyFound(false), 1200)
-          }
-        }
-      }
-
-      if (matches.length === 0 && !someAlreadyFound) {
-        setWrong(true)
-        setTimeout(() => setWrong(false), 500)
-        return
-      } else {
-        setSuccess(true)
-        setTimeout(() => setSuccess(false), 250)
-        if (map) {
-          ;(map.getSource('hovered') as mapboxgl.GeoJSONSource).setData({
-            type: 'FeatureCollection',
-            features: (matches || []).map((id) => idMap.get(id)!),
-          })
-
-          setTimeout(() => {
-            ;(map.getSource('hovered') as mapboxgl.GeoJSONSource).setData({
-              type: 'FeatureCollection',
-              features: [],
-            })
-          }, 1500)
-        }
-
-        zoomToStation(matches[0])
-        setFound([...matches, ...(found || [])])
-        setIsNewPlayer(false)
+      handleGuess(search).then((result) => {
         setSearch('')
-        pushEvent(matches)
-      }
+        switch (result.kind) {
+          case 'correct':
+            setSuccess(true)
+            setTimeout(() => setSuccess(false), 250)
+            if (map) {
+              const hovered = map.getSource('hovered') as mapboxgl.GeoJSONSource
+              hovered.setData({
+                type: 'FeatureCollection',
+                features: result.matches.map((id) => idMap.get(id)!),
+              })
+
+              setTimeout(() => {
+                hovered.setData({
+                  type: 'FeatureCollection',
+                  features: [],
+                })
+              }, 1500)
+            }
+
+            zoomToStation(result.matches[0])
+            // AFAICT, nothing reads from the KV store that this writes to
+            // pushEvent(result.matches)
+            if (result.alreadyFound) {
+              setAlreadyFound(true)
+              setTimeout(() => setAlreadyFound(false), 1200)
+            }
+            break
+          case 'wrong':
+            setWrong(true)
+            setTimeout(() => setWrong(false), 500)
+            break
+        }
+      })
     },
-    [
-      search,
-      setSearch,
-      fuse,
-      found,
-      setFound,
-      setWrong,
-      setIsNewPlayer,
-      map,
-      idMap,
-      zoomToStation,
-      normalizeString,
-      pushEvent,
-    ],
+    [search, setSearch, setWrong, map, idMap, zoomToStation],
   )
 
   return (

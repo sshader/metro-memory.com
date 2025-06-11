@@ -1,28 +1,29 @@
 'use client'
 
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
-import Fuse from 'fuse.js'
-import { useLocalStorageValue } from '@react-hookz/web'
-import mapboxgl from 'mapbox-gl'
-import { coordEach } from '@turf/meta'
-import 'mapbox-gl/dist/mapbox-gl.css'
-import 'react-circular-progressbar/dist/styles.css'
-import MenuComponent from '@/components/Menu'
-import IntroModal from '@/components/IntroModal'
+import FoundList from '@/components/FoundList'
 import FoundSummary from '@/components/FoundSummary'
+import Input from '@/components/Input'
+import IntroModal from '@/components/IntroModal'
+import MenuComponent from '@/components/Menu'
+import StripeModal from '@/components/StripeModal'
+import useHideLabels from '@/hooks/useHideLabels'
+import useNormalizeString from '@/hooks/useNormalizeString'
+import { usePersistence } from '@/hooks/usePersistence'
+import useTranslation from '@/hooks/useTranslation'
+import { useConfig } from '@/lib/configContext'
 import {
-  DataFeatureCollection,
   DataFeature,
+  DataFeatureCollection,
   RoutesFeatureCollection,
 } from '@/lib/types'
-import Input from '@/components/Input'
-import useHideLabels from '@/hooks/useHideLabels'
-import StripeModal from '@/components/StripeModal'
-import { useConfig } from '@/lib/configContext'
-import useTranslation from '@/hooks/useTranslation'
-import FoundList from '@/components/FoundList'
-import useNormalizeString from '@/hooks/useNormalizeString'
+import { useLocalStorageValue } from '@react-hookz/web'
+import { coordEach } from '@turf/meta'
 import { bbox } from '@turf/turf'
+import Fuse from 'fuse.js'
+import mapboxgl from 'mapbox-gl'
+import 'mapbox-gl/dist/mapbox-gl.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import 'react-circular-progressbar/dist/styles.css'
 
 export default function GamePage({
   fc,
@@ -69,31 +70,21 @@ export default function GamePage({
 
     return stationsPerLine
   }, [fc])
-
-  const { value: localFound, set: setFound } = useLocalStorageValue<
-    number[] | null
-  >(`${CITY_NAME}-stations`, {
-    defaultValue: null,
-    initializeWithValue: false,
-  })
-
-  const { value: isNewPlayer, set: setIsNewPlayer } =
-    useLocalStorageValue<boolean>(`${CITY_NAME}-stations-is-new-player`, {
-      defaultValue: true,
-      initializeWithValue: false,
-    })
+  const { foundStations, isNewPlayer, setIsNewPlayer, handleGuess } =
+    usePersistence()
 
   const found: number[] = useMemo(() => {
-    return (localFound || []).filter((f) => idMap.has(f))
-  }, [localFound, idMap])
+    return (foundStations || []).filter((f) => idMap.has(f))
+  }, [foundStations, idMap])
 
   const onReset = useCallback(() => {
     if (confirm(t('restartWarning'))) {
-      setFound([])
+      // xcxc restart
+      // setFound([])
       setIsNewPlayer(true)
       setHasShownStripeModal(false)
     }
-  }, [setFound, setIsNewPlayer, setHasShownStripeModal, t])
+  }, [setIsNewPlayer, setHasShownStripeModal, t])
 
   const foundStationsPerLine = useMemo(() => {
     const foundStationsPerLine: { [key: string]: number } = {}
@@ -153,8 +144,6 @@ export default function GamePage({
     hasShownStripeModal,
     setHasShownStripeModal,
     foundProportion,
-    found,
-    setFound,
     idMap,
     BEG_THRESHOLD,
   ])
@@ -458,15 +447,7 @@ export default function GamePage({
             minimizable
           />
           <div className="flex gap-2 lg:gap-4">
-            <Input
-              fuse={fuse}
-              found={found}
-              setFound={setFound}
-              setIsNewPlayer={setIsNewPlayer}
-              inputRef={inputRef}
-              map={map}
-              idMap={idMap}
-            />
+            <Input inputRef={inputRef} map={map} idMap={idMap} />
             <MenuComponent
               onReset={onReset}
               hideLabels={hideLabels}
@@ -508,3 +489,12 @@ export default function GamePage({
     </div>
   )
 }
+/*
+// useIsNewPlayer
+// useFoundStations
+currently local storage array
+// useCheckInput
+   // kind: correct, id: number[]
+   // kind: wrong
+   // kind: alreadyFound, id: number[]
+*/

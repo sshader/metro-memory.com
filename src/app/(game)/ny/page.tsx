@@ -1,11 +1,11 @@
-import data from './data/features.json'
-import 'mapbox-gl/dist/mapbox-gl.css'
-import 'react-circular-progressbar/dist/styles.css'
-import { DataFeatureCollection } from '@/lib/types'
-import config from './config'
-import GamePage from '@/components/GamePage'
+import GameWrapper from '@/components/GameWrapper'
 import { Provider } from '@/lib/configContext'
+import { DataFeatureCollection } from '@/lib/types'
+import 'mapbox-gl/dist/mapbox-gl.css'
 import { Inter } from 'next/font/google'
+import 'react-circular-progressbar/dist/styles.css'
+import config from './config'
+import data from './data/features.json'
 
 const font = Inter({
   subsets: ['latin'],
@@ -23,7 +23,7 @@ export default function NY() {
   return (
     <Provider value={config}>
       <main className={font.className}>
-        <GamePage fc={fc} />
+        <GameWrapper city="ny" fc={fc} />
       </main>
     </Provider>
   )
