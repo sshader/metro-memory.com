@@ -62,6 +62,20 @@ export default function AboutModal({
                         </a>{' '}
                         (benjamin.tdm@gmail.com).
                       </p>
+                      <p className="mt-2 text-sm text-gray-500">
+                        This is an adapted version of{' '}
+                        <a
+                          href="https://metro-memory.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-zinc-600 hover:text-zinc-500"
+                        >
+                          metro-memory.com
+                        </a>{' '}
+                        that adds co-op and race multiplayer for New York.
+                        Please don&apos;t contact the original author about
+                        issues with this version.
+                      </p>
                     </div>
                   </div>
                 </div>

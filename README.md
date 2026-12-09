@@ -1,5 +1,24 @@
 # Metro Memory
 
+> **About this fork:** this is an adapted version of
+> [metro-memory.com](https://metro-memory.com) by Benjamin Tran Dinh
+> ([original repo](https://github.com/benjamintd/metro-memory.com)), deployed
+> for New York only. Changes from the original:
+>
+> - **Multiplayer (NYC):** "Play with friends" creates a shareable game, in
+>   co-op (one shared map) or race (separate maps plus a leaderboard) mode.
+>   Backed by [Convex](https://convex.dev) (`convex/`); players are anonymous
+>   with a nickname.
+> - **Persistence abstraction:** game state goes through a
+>   `PersistenceProvider` (`src/lib/persistenceContext.tsx`), with
+>   localStorage (solo) and Convex (multiplayer) implementations.
+> - The home page redirects to `/ny`; the donation prompt and anonymous guess
+>   stats are removed.
+>
+> **Running locally:** `npm install`, then `npx convex dev` (creates a Convex
+> deployment and writes `NEXT_PUBLIC_CONVEX_URL` to `.env.local`) alongside
+> `npm run dev`. You also need `NEXT_PUBLIC_MAPBOX_TOKEN` in `.env.local`.
+
 Did you ever wish your favourite metro map was now blank and you had to type all the stations from memory? Wish no more! This is what Metro Memory is for!
 
 ## Stack 
