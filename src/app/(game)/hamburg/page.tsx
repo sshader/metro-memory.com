@@ -7,6 +7,7 @@ import config from './config'
 import GamePage from '@/components/GamePage'
 import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { Provider } from '@/lib/configContext'
+import Main from '@/components/Main'
 import { Inter } from 'next/font/google'
 
 const font = Inter({
@@ -26,11 +27,11 @@ export const metadata = config.METADATA
 export default function Hamburg() {
   return (
     <Provider value={config}>
-      <main className={font.className}>
+      <Main className={`${font.className} min-h-screen`}>
         <LocalStoragePersistenceProvider city="hamburg" fc={fc}>
           <GamePage fc={fc} routes={routesFc} />
         </LocalStoragePersistenceProvider>
-      </main>
+      </Main>
     </Provider>
   )
 }

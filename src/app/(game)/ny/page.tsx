@@ -5,6 +5,7 @@ import { ConvexPersistenceProvider } from '@/lib/convexPersistenceProvider'
 import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { DataFeatureCollection } from '@/lib/types'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import Main from '@/components/Main'
 import { Inter } from 'next/font/google'
 import 'react-circular-progressbar/dist/styles.css'
 import config from './config'
@@ -32,7 +33,7 @@ export default function NY({
   return (
     <Provider value={config}>
       <ConvexClientProvider>
-        <main className={font.className}>
+        <Main className={`${font.className} min-h-screen`}>
           {code ? (
             // Keyed so switching games resets all per-game state
             <ConvexPersistenceProvider key={code} city="ny" code={code} fc={fc}>
@@ -43,7 +44,7 @@ export default function NY({
               {game}
             </LocalStoragePersistenceProvider>
           )}
-        </main>
+        </Main>
       </ConvexClientProvider>
     </Provider>
   )

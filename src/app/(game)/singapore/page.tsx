@@ -1,12 +1,14 @@
-import data from './data/features.json'
-import 'mapbox-gl/dist/mapbox-gl.css'
-import 'react-circular-progressbar/dist/styles.css'
-import { DataFeatureCollection } from '@/lib/types'
-import config from './config'
 import GamePage from '@/components/GamePage'
 import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
+import Main from '@/components/Main'
 import { Provider } from '@/lib/configContext'
+import { DataFeatureCollection, RoutesFeatureCollection } from '@/lib/types'
+import 'mapbox-gl/dist/mapbox-gl.css'
 import { Cabin } from 'next/font/google'
+import 'react-circular-progressbar/dist/styles.css'
+import config from './config'
+import data from './data/features.json'
+import routes from './data/routes.json'
 
 const font = Cabin({
   weight: ['400', '700'],
@@ -20,16 +22,18 @@ const fc = {
   features: data.features.filter((f) => !!config.LINES[f.properties.line]),
 } as DataFeatureCollection
 
+const routesFc = routes as RoutesFeatureCollection
+
 export const metadata = config.METADATA
 
-export default function London() {
+export default function Singapore() {
   return (
     <Provider value={config}>
-      <main className={font.className}>
+      <Main className={`${font.className} min-h-screen`}>
         <LocalStoragePersistenceProvider city="singapore" fc={fc}>
-          <GamePage fc={fc} />
+          <GamePage fc={fc} routes={routesFc} />
         </LocalStoragePersistenceProvider>
-      </main>
+      </Main>
     </Provider>
   )
 }

@@ -37,6 +37,17 @@ const replacers: { [key: string]: (str: string) => string } = {
       .replace(/ß/g, 'ss')
       .replace(/saint /g, 'st '),
 
+  // Keep in sync with `normalizeName` in app/(game)/koeln/data/preprocess.ts: that script
+  // relies on this exact folding to decide which alternate names are redundant, and to
+  // match the KVB stop export against OSM stops.
+  koeln: (str) =>
+    str
+      .replace(/straße/g, 'str')
+      .replace(/strasse/g, 'str')
+      .replace(/\bhbf\b/g, 'hauptbahnhof')
+      .replace(/\bbf\b/g, 'bahnhof')
+      .replace(/ß/g, 'ss'),
+
   london: (str) =>
     str
       .replace(/street/g, 'st')
@@ -203,12 +214,31 @@ const replacers: { [key: string]: (str: string) => string } = {
       .replace(/\s+/g, ' ')
       .trim(),
 
+  busan: (str) =>
+    str
+      .toLowerCase()
+      .replace(/\([^()]*\)/g, '')
+      .replace('university', 'univ')
+      .replace('international', 'intl')
+      .replace('national', 'natl')
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+
   tokyo: (str) =>
     str
       .toLowerCase()
       .replace(/\([^()]*\)/g, '')
       .replace(/\([^<>]*\)/g, '')
       .replace(/\([^〈〉]*\)/g, '')
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+
+  hongkong: (str) =>
+    str
+      .toLowerCase()
+      .replace(/\([^()]*\)/g, '')
       .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim(),
@@ -219,8 +249,13 @@ const getCustomReplacer = (cityName: string) => {
 }
 
 export const normalizeString = (city: string) => {
-  // normalization for seoul and tokyo does not use roman characters only
-  if (city === 'seoul' || city === 'tokyo') {
+  // normalization for CJK cities should preserve non-latin scripts.
+  if (
+    city === 'seoul' ||
+    city === 'busan' ||
+    city === 'tokyo' ||
+    city === 'hongkong'
+  ) {
     return getCustomReplacer(city)
   }
 

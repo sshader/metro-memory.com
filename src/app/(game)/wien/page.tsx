@@ -6,6 +6,7 @@ import config from './config'
 import GamePage from '@/components/GamePage'
 import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { Provider } from '@/lib/configContext'
+import Main from '@/components/Main'
 import { Rubik } from 'next/font/google'
 
 const font = Rubik({
@@ -24,11 +25,11 @@ export const metadata = config.METADATA
 export default function Wien() {
   return (
     <Provider value={config}>
-      <main className={font.className}>
+      <Main className={`${font.className} min-h-screen`}>
         <LocalStoragePersistenceProvider city="wien" fc={fc}>
           <GamePage fc={fc} />
         </LocalStoragePersistenceProvider>
-      </main>
+      </Main>
     </Provider>
   )
 }

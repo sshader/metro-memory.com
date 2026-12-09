@@ -6,6 +6,7 @@ import config from './config'
 import GamePage from '@/components/GamePage'
 import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { Provider } from '@/lib/configContext'
+import Main from '@/components/Main'
 import { Cabin } from 'next/font/google'
 
 const font = Cabin({
@@ -25,11 +26,11 @@ export const metadata = config.METADATA
 export default function Madrid() {
   return (
     <Provider value={config}>
-      <main className={font.className}>
+      <Main className={`${font.className} min-h-screen`}>
         <LocalStoragePersistenceProvider city="madrid" fc={fc}>
           <GamePage fc={fc} />
         </LocalStoragePersistenceProvider>
-      </main>
+      </Main>
     </Provider>
   )
 }

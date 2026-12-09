@@ -26,10 +26,12 @@ import 'react-circular-progressbar/dist/styles.css'
 export default function GamePage({
   fc,
   routes,
+  callout,
   allowMultiplayer = false,
 }: {
   fc: DataFeatureCollection
   routes?: RoutesFeatureCollection
+  callout?: React.ReactNode
   /** Requires a `ConvexClientProvider` above this component */
   allowMultiplayer?: boolean
 }) {
@@ -137,10 +139,22 @@ export default function GamePage({
               3,
             ],
             'line-color': ['get', 'color'],
-            'line-offset': ['match', ['get', 'line'], '', 2, 0],
+            'line-offset': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              9,
+              ['coalesce', ['get', 'overlapOffsetPx'], 0],
+              13,
+              ['*', 2, ['coalesce', ['get', 'overlapOffsetPx'], 0]],
+              18,
+              ['*', 4, ['coalesce', ['get', 'overlapOffsetPx'], 0]],
+            ],
           },
           source: 'lines',
           layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
             'line-sort-key': ['-', 100, ['get', 'order']],
           },
         })
@@ -382,9 +396,9 @@ export default function GamePage({
   )
 
   return (
-    <div className="flex h-screen flex-row items-center justify-between">
-      <div className="relative flex h-full grow justify-center">
-        <div className="absolute left-0 top-0 h-full w-full" id="map" />
+    <div className="items-top flex h-screen flex-row justify-between">
+      <div className="relative flex h-screen grow justify-center">
+        <div className="absolute left-0 top-0 h-screen w-full" id="map" />
         <div className="absolute top-4 h-12 w-96 max-w-full px-1 lg:top-32">
           <FoundSummary
             className="mb-4 rounded-lg bg-white p-4 shadow-md lg:hidden"
@@ -432,6 +446,7 @@ export default function GamePage({
           minimizable
           defaultMinimized
         />
+        {callout}
         <hr className="my-4 w-full border-b border-zinc-100" />
         <FoundList
           found={found}
