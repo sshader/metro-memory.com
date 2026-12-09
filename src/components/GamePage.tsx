@@ -2,24 +2,22 @@
 
 import FoundList from '@/components/FoundList'
 import FoundSummary from '@/components/FoundSummary'
+import CreateGameModal from '@/components/CreateGameModal'
 import Input from '@/components/Input'
 import IntroModal from '@/components/IntroModal'
 import MenuComponent from '@/components/Menu'
-import StripeModal from '@/components/StripeModal'
+import MultiplayerPanel from '@/components/MultiplayerPanel'
 import useHideLabels from '@/hooks/useHideLabels'
-import useNormalizeString from '@/hooks/useNormalizeString'
-import { usePersistence } from '@/hooks/usePersistence'
 import useTranslation from '@/hooks/useTranslation'
 import { useConfig } from '@/lib/configContext'
+import { usePersistence } from '@/lib/persistenceContext'
 import {
   DataFeature,
   DataFeatureCollection,
   RoutesFeatureCollection,
 } from '@/lib/types'
-import { useLocalStorageValue } from '@react-hookz/web'
 import { coordEach } from '@turf/meta'
 import { bbox } from '@turf/turf'
-import Fuse from 'fuse.js'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -28,27 +26,21 @@ import 'react-circular-progressbar/dist/styles.css'
 export default function GamePage({
   fc,
   routes,
+  allowMultiplayer = false,
 }: {
   fc: DataFeatureCollection
   routes?: RoutesFeatureCollection
+  /** Requires a `ConvexClientProvider` above this component */
+  allowMultiplayer?: boolean
 }) {
-  const { BEG_THRESHOLD, CITY_NAME, MAP_CONFIG, LINES, MAP_FROM_DATA } =
-    useConfig()
+  const { MAP_CONFIG, LINES, MAP_FROM_DATA } = useConfig()
   const { t } = useTranslation()
-
-  const normalizeString = useNormalizeString()
 
   const [map, setMap] = useState<mapboxgl.Map | null>(null)
   const [hoveredId, setHoveredId] = useState<number | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const { hideLabels, setHideLabels } = useHideLabels(map)
-  const [showStripeModal, setShowStripeModal] = useState<boolean>(false)
-
-  const { value: hasShownStripeModal, set: setHasShownStripeModal } =
-    useLocalStorageValue<boolean>('has-shown-stripe-modal', {
-      defaultValue: false,
-      initializeWithValue: false,
-    })
+  const [showCreateGame, setShowCreateGame] = useState<boolean>(false)
 
   const idMap = useMemo(() => {
     const map = new Map<number, DataFeature>()
@@ -70,7 +62,7 @@ export default function GamePage({
 
     return stationsPerLine
   }, [fc])
-  const { foundStations, isNewPlayer, setIsNewPlayer, handleGuess } =
+  const { foundStations, isNewPlayer, setIsNewPlayer, resetGame, multiplayer } =
     usePersistence()
 
   const found: number[] = useMemo(() => {
@@ -78,13 +70,12 @@ export default function GamePage({
   }, [foundStations, idMap])
 
   const onReset = useCallback(() => {
-    if (confirm(t('restartWarning'))) {
-      // xcxc restart
-      // setFound([])
-      setIsNewPlayer(true)
-      setHasShownStripeModal(false)
+    if (multiplayer) {
+      if (confirm('Leave this game and go back to solo play?')) resetGame()
+    } else if (confirm(t('restartWarning'))) {
+      resetGame()
     }
-  }, [setIsNewPlayer, setHasShownStripeModal, t])
+  }, [multiplayer, resetGame, t])
 
   const foundStationsPerLine = useMemo(() => {
     const foundStationsPerLine: { [key: string]: number } = {}
@@ -103,50 +94,7 @@ export default function GamePage({
     return foundStationsPerLine
   }, [found, idMap])
 
-  const fuse = useMemo(
-    () =>
-      new Fuse(fc.features, {
-        includeScore: true,
-        includeMatches: true,
-        keys: [
-          'properties.name',
-          'properties.long_name',
-          'properties.short_name',
-          'properties.alternate_names',
-        ],
-        minMatchCharLength: 2,
-        threshold: 0.15,
-        distance: 10,
-        getFn: (obj, path) => {
-          const value = Fuse.config.getFn(obj, path)
-          if (value === undefined) {
-            return ''
-          } else if (Array.isArray(value)) {
-            return value.map((el) => normalizeString(el))
-          } else {
-            return normalizeString(value as string)
-          }
-        },
-      }),
-    [fc, normalizeString],
-  )
-
   const foundProportion = found.length / fc.features.length
-
-  useEffect(() => {
-    if (foundProportion > BEG_THRESHOLD && !hasShownStripeModal) {
-      // once we reach a certain threshold, we show the stripe modal
-      // and unlock the rest of the game.
-      setShowStripeModal(true)
-      setHasShownStripeModal(true)
-    }
-  }, [
-    hasShownStripeModal,
-    setHasShownStripeModal,
-    foundProportion,
-    idMap,
-    BEG_THRESHOLD,
-  ])
 
   useEffect(() => {
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
@@ -446,10 +394,21 @@ export default function GamePage({
             defaultMinimized
             minimizable
           />
+          {multiplayer && (
+            <MultiplayerPanel
+              className="mb-4 rounded-lg bg-white p-4 shadow-md lg:hidden"
+              multiplayer={multiplayer}
+              totalStations={fc.features.length}
+            />
+          )}
           <div className="flex gap-2 lg:gap-4">
             <Input inputRef={inputRef} map={map} idMap={idMap} />
             <MenuComponent
               onReset={onReset}
+              inMultiplayerGame={!!multiplayer}
+              onPlayWithFriends={
+                allowMultiplayer ? () => setShowCreateGame(true) : undefined
+              }
               hideLabels={hideLabels}
               setHideLabels={setHideLabels}
             />
@@ -457,6 +416,15 @@ export default function GamePage({
         </div>
       </div>
       <div className="z-10 hidden h-full overflow-y-auto bg-zinc-50 p-6 shadow-lg lg:block lg:w-96 xl:w-[32rem]">
+        {multiplayer && (
+          <>
+            <MultiplayerPanel
+              multiplayer={multiplayer}
+              totalStations={fc.features.length}
+            />
+            <hr className="my-4 w-full border-b border-zinc-100" />
+          </>
+        )}
         <FoundSummary
           foundProportion={foundProportion}
           foundStationsPerLine={foundStationsPerLine}
@@ -481,20 +449,9 @@ export default function GamePage({
       >
         {t('introInstruction')} ⏎
       </IntroModal>
-      <StripeModal
-        foundProportion={foundProportion}
-        open={showStripeModal}
-        setOpen={setShowStripeModal}
-      />
+      {allowMultiplayer && (
+        <CreateGameModal open={showCreateGame} setOpen={setShowCreateGame} />
+      )}
     </div>
   )
 }
-/*
-// useIsNewPlayer
-// useFoundStations
-currently local storage array
-// useCheckInput
-   // kind: correct, id: number[]
-   // kind: wrong
-   // kind: alreadyFound, id: number[]
-*/

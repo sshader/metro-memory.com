@@ -1,5 +1,8 @@
-import GameWrapper from '@/components/GameWrapper'
+import GamePage from '@/components/GamePage'
 import { Provider } from '@/lib/configContext'
+import ConvexClientProvider from '@/lib/convexClientProvider'
+import { ConvexPersistenceProvider } from '@/lib/convexPersistenceProvider'
+import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { DataFeatureCollection } from '@/lib/types'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { Inter } from 'next/font/google'
@@ -19,12 +22,29 @@ const fc = {
 
 export const metadata = config.METADATA
 
-export default function NY() {
+export default function NY({
+  searchParams,
+}: {
+  searchParams: { game?: string }
+}) {
+  const code = searchParams.game
+  const game = <GamePage fc={fc} allowMultiplayer />
   return (
     <Provider value={config}>
-      <main className={font.className}>
-        <GameWrapper city="ny" fc={fc} />
-      </main>
+      <ConvexClientProvider>
+        <main className={font.className}>
+          {code ? (
+            // Keyed so switching games resets all per-game state
+            <ConvexPersistenceProvider key={code} city="ny" code={code} fc={fc}>
+              {game}
+            </ConvexPersistenceProvider>
+          ) : (
+            <LocalStoragePersistenceProvider city="ny" fc={fc}>
+              {game}
+            </LocalStoragePersistenceProvider>
+          )}
+        </main>
+      </ConvexClientProvider>
     </Provider>
   )
 }

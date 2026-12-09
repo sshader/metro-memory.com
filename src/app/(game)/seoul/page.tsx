@@ -4,6 +4,7 @@ import 'react-circular-progressbar/dist/styles.css'
 import { DataFeatureCollection } from '@/lib/types'
 import config from './config'
 import GamePage from '@/components/GamePage'
+import { LocalStoragePersistenceProvider } from '@/lib/localStoragePersistenceProvider'
 import { Provider } from '@/lib/configContext'
 import { Noto_Sans_KR } from 'next/font/google'
 
@@ -25,7 +26,9 @@ export default function Seoul() {
   return (
     <Provider value={config}>
       <main className={font.className}>
-        <GamePage fc={fc} />
+        <LocalStoragePersistenceProvider city="seoul" fc={fc}>
+          <GamePage fc={fc} />
+        </LocalStoragePersistenceProvider>
       </main>
     </Provider>
   )

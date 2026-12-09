@@ -1,4 +1,4 @@
-import { FeatureCollection, MultiLineString, LineString, Point } from 'geojson'
+import { FeatureCollection, LineString, MultiLineString, Point } from 'geojson'
 import { MapboxOptions } from 'mapbox-gl'
 import { Metadata } from 'next'
 
@@ -48,4 +48,40 @@ export interface Config {
   METADATA: Metadata
   LINES: { [key: string]: Line }
   BEG_THRESHOLD: number
+}
+
+export type GuessResult =
+  | {
+      kind: 'correct'
+      matches: number[]
+      alreadyFound: boolean
+    }
+  | {
+      kind: 'wrong'
+    }
+export type PersistenceContextType = {
+  isNewPlayer: boolean
+  setIsNewPlayer: (isNewPlayer: boolean) => Promise<void>
+  /** IDs of stations found in this game*/
+  foundStations: number[]
+  resetGame: () => Promise<void>
+  /**
+   * Takes in a user's input and returns which IDs (if any)
+   * match.
+   *
+   * Also handles updating the persistence context
+   */
+  handleGuess: (input: string) => Promise<GuessResult>
+  /** Set when playing a shared game, `null` for solo play */
+  multiplayer: MultiplayerInfo | null
+}
+
+export type GameMode = 'coop' | 'race'
+
+export type MultiplayerInfo = {
+  code: string
+  mode: GameMode
+  myPlayerId: string
+  /** Sorted by number of stations found, descending */
+  players: { playerId: string; name: string; count: number }[]
 }

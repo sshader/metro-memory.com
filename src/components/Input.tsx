@@ -1,7 +1,7 @@
 'use client'
 
-import { usePersistence } from '@/hooks/usePersistence'
 import useTranslation from '@/hooks/useTranslation'
+import { usePersistence } from '@/lib/persistenceContext'
 import { DataFeature } from '@/lib/types'
 import { Transition } from '@headlessui/react'
 import classNames from 'classnames'
@@ -40,7 +40,6 @@ const Input = ({
     [map, idMap],
   )
   const { handleGuess } = usePersistence()
-
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = useCallback(
     (e) => {
       if (e.key !== 'Enter') return
@@ -68,9 +67,7 @@ const Input = ({
               }, 1500)
             }
 
-            zoomToStation(result.matches[0])
-            // AFAICT, nothing reads from the KV store that this writes to
-            // pushEvent(result.matches)
+            if (result.matches.length > 0) zoomToStation(result.matches[0])
             if (result.alreadyFound) {
               setAlreadyFound(true)
               setTimeout(() => setAlreadyFound(false), 1200)
@@ -83,7 +80,7 @@ const Input = ({
         }
       })
     },
-    [search, setSearch, setWrong, map, idMap, zoomToStation],
+    [search, handleGuess, map, idMap, zoomToStation],
   )
 
   return (

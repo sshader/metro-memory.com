@@ -5,20 +5,22 @@ import { Menu, Transition } from '@headlessui/react'
 import MenuIcon from './MenuIcon'
 import classNames from 'classnames'
 import AboutModal from './AboutModal'
-import { useConfig } from '@/lib/configContext'
 import useTranslation from '@/hooks/useTranslation'
 
 export default function MenuComponent({
   onReset,
   setHideLabels,
   hideLabels,
+  inMultiplayerGame = false,
+  onPlayWithFriends,
 }: {
   onReset: () => void
+  inMultiplayerGame?: boolean
+  onPlayWithFriends?: () => void
   hideLabels: boolean
   setHideLabels: (hide: boolean) => void
 }) {
   const [modalOpen, setModalOpen] = useState(false)
-  const { STRIPE_LINK } = useConfig()
   const { t } = useTranslation()
 
   return (
@@ -40,6 +42,21 @@ export default function MenuComponent({
       >
         <Menu.Items className="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
           <div className="py-1">
+            {onPlayWithFriends && !inMultiplayerGame && (
+              <Menu.Item>
+                {({ active }) => (
+                  <button
+                    className={classNames(
+                      active ? 'bg-gray-100 text-gray-900' : 'text-gray-700',
+                      'block w-full px-4 py-2 text-left text-sm',
+                    )}
+                    onClick={onPlayWithFriends}
+                  >
+                    Play with friends
+                  </button>
+                )}
+              </Menu.Item>
+            )}
             <Menu.Item>
               {({ active }) => (
                 <button
@@ -49,7 +66,7 @@ export default function MenuComponent({
                   )}
                   onClick={onReset}
                 >
-                  {t('startOver')}
+                  {inMultiplayerGame ? 'Leave game' : t('startOver')}
                 </button>
               )}
             </Menu.Item>
@@ -65,23 +82,6 @@ export default function MenuComponent({
                   {hideLabels ? t('showSolutions') : t('hideSolutions')}
                 </button>
               )}
-            </Menu.Item>
-            <Menu.Item>
-              {({ active }) => {
-                return (
-                  <a
-                    rel="noreferrer"
-                    target="_blank"
-                    href={STRIPE_LINK}
-                    className={classNames(
-                      active ? 'bg-gray-100 text-gray-900' : 'text-gray-700',
-                      'block w-full px-4 py-2 text-left text-sm',
-                    )}
-                  >
-                    {t('supportProject')}
-                  </a>
-                )
-              }}
             </Menu.Item>
             <Menu.Item>
               {({ active }) => (
